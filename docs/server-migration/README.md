@@ -13,3 +13,7 @@ Material para proponer y ejecutar el traspaso de Bug Tool desde su modo local
   con animación paso a paso (de hoy al Nivel 1). Se generó con la skill
   [visual-explainer](https://github.com/nicobailon/visual-explainer) a partir de
   `migracion-servidor.src.html`.
+- [video/bugtool-servidor.mp4](video/bugtool-servidor.mp4) — video narrado de 65 s
+  (1080p) con el resumen de la propuesta. Fuente: `video/bugtool-servidor.html`;
+  voz de ElevenLabs en `video/clips/`. Para volver a renderizarlo, usa
+  `node <visual-explainer>/plugins/visual-explainer/video/render.mjs bugtool-servidor.html bugtool-servidor.mp4 --voice clips`.

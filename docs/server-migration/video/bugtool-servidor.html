@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bug Tool: del PC a la intranet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&display=block">
+<style>
+:root {
+  --bg: #0e1318; --surface: #151c23; --grid: #1b242d; --border: #3a4754; --text: #e8edf2;
+  --dim: #93a1ae; --accent: #f08a3e; --accent-dim: #3a2616; --risk: #ef5b5b; --ok: #4cc38a;
+  --sans: "IBM Plex Sans", sans-serif; --mono: "IBM Plex Mono", monospace;
+}
+* { box-sizing: border-box; }
+body { position: relative; width: 1280px; height: 720px; overflow: hidden; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
+body::before { content: ""; position: absolute; inset: -48px; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 48px 48px; animation: pan 40s linear infinite; }
+body::after { content: ""; position: absolute; inset: 0; background: radial-gradient(600px 400px at 30% 20%, rgba(240,138,62,.07), transparent 70%); animation: drift 36s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes pan { to { transform: translate(48px, 48px); } }
+@keyframes drift { to { transform: translate(380px, 160px); } }
+
+section[data-say] { position: absolute; inset: 0; display: none; z-index: 1; padding: 48px 64px 112px; }
+section[data-beat], section[data-was] { display: block; }
+section[data-was] { z-index: 2; animation: leave .5s forwards; }
+@keyframes leave { to { opacity: 0; } }
+
+.eyebrow { font: 600 17px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+h2 { font-size: 52px; font-weight: 700; line-height: 1.08; margin: 0; max-width: 1080px; letter-spacing: -.01em; }
+svg.stage { position: absolute; left: 64px; top: 190px; width: 1152px; height: 410px; overflow: visible; }
+
+.b1, .b2 { opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
+[data-beat~="1"] .b1, [data-beat~="2"] .b2 { opacity: 1; transform: none; }
+path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.2s ease .2s; }
+[data-beat~="1"] path.draw.b1, [data-beat~="2"] path.draw.b2 { stroke-dashoffset: 0; }
+
+.box { fill: var(--surface); stroke: var(--border); stroke-width: 2; }
+.box.key { stroke: var(--accent); stroke-width: 3.5; fill: var(--accent-dim); }
+.box.bad { stroke: var(--risk); stroke-width: 3; stroke-dasharray: 8 5; }
+.bnd { fill: none; stroke: var(--border); stroke-width: 2; stroke-dasharray: 8 6; }
+.bnd-t { fill: var(--dim); font: 600 15px var(--mono); letter-spacing: .1em; }
+.t { fill: var(--text); font: 600 22px var(--sans); text-anchor: middle; dominant-baseline: central; }
+.s { fill: var(--dim); font: 500 16px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.lbl { fill: var(--dim); font: 500 17px var(--mono); text-anchor: middle; }
+.lbl.hot { fill: var(--accent); }
+.lbl.risk { fill: var(--risk); }
+.e { fill: none; stroke: var(--dim); stroke-width: 2; marker-end: url(#ah); }
+.e.hot { stroke: var(--accent); stroke-width: 3.5; marker-end: url(#ahh); }
+.e.bad { stroke: var(--risk); stroke-dasharray: 6 5; marker-end: none; }
+.x { fill: var(--risk); font: 700 34px var(--sans); text-anchor: middle; dominant-baseline: central; }
+.chip { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 2; }
+.chip-t { fill: var(--accent); font: 600 17px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.vchip { fill: var(--surface); stroke: var(--dim); stroke-width: 1.5; }
+
+.kpis { position: absolute; left: 64px; top: 230px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; width: 1152px; }
+.kpi { border-top: 2px solid var(--border); padding-top: 18px; }
+.kpi.hot { border-color: var(--accent); }
+.kpi .v { font: 700 96px var(--sans); line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi .u { font: 600 32px var(--mono); color: var(--dim); margin-left: 8px; }
+.kpi .n { font: 500 22px var(--mono); color: var(--dim); margin-top: 14px; }
+
+.close { position: absolute; left: 64px; top: 210px; }
+.close .big { font: 700 88px var(--sans); line-height: 1.02; letter-spacing: -.02em; }
+.close .big b { color: var(--accent); }
+.close .sub { font: 500 30px var(--sans); color: var(--dim); margin-top: 28px; }
+
+.ve-caption { position: absolute; left: 64px; right: 64px; bottom: 30px; z-index: 5; margin: 0; text-align: center; font: 600 26px var(--sans); color: var(--text); text-shadow: 0 2px 8px #000; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#93a1ae"/></marker>
+  <marker id="ahh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f08a3e"/></marker>
+</defs></svg>
+
+<section data-say="Hoy, la Bug Tool vive en un solo PC. Nadie más puede usarla desde la red.">
+  <p class="eyebrow">Hoy</p>
+  <h2>La herramienta vive en un solo PC</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <g class="b1">
+      <rect class="bnd" x="20" y="10" width="640" height="200"/><text class="bnd-t" x="38" y="40">PC DEL TESTER</text>
+      <path class="e" d="M260 120H390"/><text class="lbl" x="325" y="106">GET</text>
+      <rect class="box" x="60" y="80" width="200" height="80" rx="6"/><text class="t" x="160" y="110">Navegador</text><text class="s" x="160" y="140">Edge · Chrome</text>
+      <rect class="box" x="390" y="80" width="230" height="80" rx="6"/><text class="t" x="505" y="110">Servidor PS1</text><text class="s" x="505" y="140">127.0.0.1:8765</text>
+    </g>
+    <g class="b2">
+      <rect class="bnd" x="20" y="260" width="260" height="140"/><text class="bnd-t" x="38" y="290">OTRO PC</text>
+      <path class="e bad" d="M260 340H505V168"/>
+      <text class="x" x="505" y="250">✕</text>
+      <text class="lbl risk" x="660" y="346" style="text-anchor:start">solo escucha en loopback</text>
+      <rect class="box" x="60" y="300" width="200" height="80" rx="6"/><text class="t" x="160" y="330">Navegador</text><text class="s" x="160" y="360">compañero</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="Cada tester tiene su propia copia de los CSV. Y los issues se quedan en carpetas locales que nadie revisa.">
+  <p class="eyebrow">El problema</p>
+  <h2>Cada PC es una isla</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <g class="b1">
+      <rect class="box" x="40" y="40" width="300" height="120" rx="6"/><text class="t" x="190" y="80">Tester A</text>
+      <rect class="vchip" x="130" y="108" width="120" height="34" rx="4"/><text class="s" x="190" y="125">CSV v3</text>
+      <rect class="box" x="426" y="40" width="300" height="120" rx="6"/><text class="t" x="576" y="80">Tester B</text>
+      <rect class="chip" x="516" y="108" width="120" height="34" rx="4"/><text class="chip-t" x="576" y="125">CSV v5</text>
+      <rect class="box" x="812" y="40" width="300" height="120" rx="6"/><text class="t" x="962" y="80">Tester C</text>
+      <rect class="vchip" x="902" y="108" width="120" height="34" rx="4"/><text class="s" x="962" y="125">CSV v4</text>
+      <text class="lbl hot" x="383" y="222">tres versiones distintas</text>
+    </g>
+    <g class="b2">
+      <path class="e" d="M190 160V270"/><path class="e" d="M576 160V270"/><path class="e" d="M962 160V270"/>
+      <rect class="box bad" x="100" y="270" width="180" height="80" rx="6"/><text class="t" x="190" y="300">Issues\</text><text class="s" x="190" y="328">local</text>
+      <rect class="box bad" x="486" y="270" width="180" height="80" rx="6"/><text class="t" x="576" y="300">Issues\</text><text class="s" x="576" y="328">local</text>
+      <rect class="box bad" x="872" y="270" width="180" height="80" rx="6"/><text class="t" x="962" y="300">Issues\</text><text class="s" x="962" y="328">local</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="La propuesta empieza pequeña: una máquina virtual con IIS. Todo el equipo entra con el mismo enlace, por HTTPS.">
+  <p class="eyebrow">Nivel 1</p>
+  <h2>Una VM pequeña con IIS</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <rect class="box" x="40" y="20" width="200" height="70" rx="6"/><text class="t" x="140" y="55">Tester A</text>
+    <rect class="box" x="40" y="160" width="200" height="70" rx="6"/><text class="t" x="140" y="195">Tester B</text>
+    <rect class="box" x="40" y="300" width="200" height="70" rx="6"/><text class="t" x="140" y="335">Tester C</text>
+    <g class="b1">
+      <rect class="bnd" x="560" y="80" width="420" height="230"/><text class="bnd-t" x="578" y="110">WINDOWS SERVER · VM</text>
+      <rect class="box key" x="660" y="150" width="240" height="100" rx="6"/><text class="t" x="780" y="186">IIS</text><text class="s" x="780" y="218">HTML + 3 CSV únicos</text>
+    </g>
+    <path class="e hot draw b2" pathLength="1" d="M240 55H450V185H652"/>
+    <path class="e hot draw b2" pathLength="1" d="M240 195H652"/>
+    <path class="e hot draw b2" pathLength="1" d="M240 335H450V215H652"/>
+    <text class="lbl hot b2" x="345" y="181">HTTPS :443</text>
+  </svg>
+</section>
+
+<section data-say="Active Directory dice quién es cada tester. Nadie tiene que crear contraseñas nuevas.">
+  <p class="eyebrow">Identidad</p>
+  <h2>Active Directory firma cada reporte</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <rect class="box" x="60" y="140" width="240" height="100" rx="6"/><text class="t" x="180" y="176">IIS</text><text class="s" x="180" y="208">Windows Auth</text>
+    <g class="b1">
+      <path class="e hot draw b1" pathLength="1" d="M300 190H572"/><text class="lbl hot" x="436" y="174">Kerberos</text>
+      <rect class="box key" x="580" y="140" width="260" height="100" rx="6"/><text class="t" x="710" y="176">Active Directory</text><text class="s" x="710" y="208">grupo BugTool-Users</text>
+    </g>
+    <g class="b2">
+      <rect class="box" x="880" y="20" width="250" height="150" rx="6"/><text class="t" x="1005" y="56">Reporte</text>
+      <rect class="chip" x="900" y="96" width="210" height="40" rx="4"/><text class="chip-t" x="1005" y="116">DOMINIO\ana</text>
+      <text class="lbl" x="1005" y="300">0 contraseñas nuevas</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="Una API recibe cada issue y lo guarda en un disco protegido. Solo la cuenta del servicio puede escribir ahí.">
+  <p class="eyebrow">Datos</p>
+  <h2>Los issues llegan a un solo lugar</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <rect class="box" x="40" y="150" width="220" height="100" rx="6"/><text class="t" x="150" y="186">IIS</text><text class="s" x="150" y="218">:443</text>
+    <g class="b1">
+      <path class="e hot draw b1" pathLength="1" d="M260 200H412"/><text class="lbl hot" x="336" y="184">/api</text>
+      <rect class="box key" x="420" y="150" width="260" height="100" rx="6"/><text class="t" x="550" y="186">API ASP.NET Core</text><text class="s" x="550" y="218">POST /api/issues</text>
+      <path class="e hot draw b1" pathLength="1" d="M680 200H812"/><text class="lbl hot" x="746" y="184">guarda</text>
+      <path class="box" d="M820 160V250A130 18 0 0 0 1080 250V160"/><ellipse class="box" cx="950" cy="160" rx="130" ry="18"/>
+      <text class="t" x="950" y="210">D:\BugToolData</text>
+    </g>
+    <g class="b2">
+      <rect class="chip" x="840" y="300" width="220" height="44" rx="4"/><text class="chip-t" x="950" y="322">solo cuenta gMSA</text>
+      <path class="e" d="M950 300V272"/>
+    </g>
+  </svg>
+</section>
+
+<section data-say="Para empezar bastan dos procesadores virtuales y cuatro gigas de memoria. Los adjuntos de todo un año ocupan unos siete gigas.">
+  <p class="eyebrow">Recursos</p>
+  <h2>Cabe en la VM más pequeña</h2>
+  <div class="kpis">
+    <div class="kpi b1"><div><span class="v">2</span><span class="u">vCPU</span></div><div class="n">procesadores virtuales</div></div>
+    <div class="kpi b1"><div><span class="v">4</span><span class="u">GB</span></div><div class="n">memoria RAM</div></div>
+    <div class="kpi hot b2"><div><span class="v">7</span><span class="u">GB/año</span></div><div class="n">adjuntos de 20 testers</div></div>
+  </div>
+</section>
+
+<section data-say="Después vienen PostgreSQL, Jira y alta disponibilidad. Cada nivel se pide solo si el anterior funciona.">
+  <p class="eyebrow">Niveles</p>
+  <h2>Cada nivel se gana con el anterior</h2>
+  <svg class="stage" viewBox="0 0 1152 410">
+    <rect class="box" x="20" y="300" width="250" height="90" rx="6"/><text class="t" x="145" y="332">Nivel 0</text><text class="s" x="145" y="362">carpeta compartida</text>
+    <rect class="box key" x="300" y="220" width="250" height="90" rx="6"/><text class="t" x="425" y="252">Nivel 1</text><text class="s" x="425" y="282">IIS · piloto</text>
+    <g class="b1">
+      <rect class="box" x="580" y="140" width="250" height="90" rx="6"/><text class="t" x="705" y="172">Nivel 2</text><text class="s" x="705" y="202">PostgreSQL</text>
+      <rect class="box" x="860" y="60" width="270" height="90" rx="6"/><text class="t" x="995" y="92">Nivel 3</text><text class="s" x="995" y="122">Jira · alta disp.</text>
+    </g>
+    <g class="b2">
+      <path class="e hot draw b2" pathLength="1" d="M145 300V265H292"/>
+      <path class="e hot draw b2" pathLength="1" d="M425 220V185H572"/>
+      <path class="e hot draw b2" pathLength="1" d="M705 140V105H852"/>
+      <text class="lbl hot" x="430" y="140">si funciona</text>
+    </g>
+  </svg>
+</section>
+
+<section data-say="Primero, un piloto de cuatro semanas. El HTML no se reescribe." data-hold="1.2">
+  <div class="close">
+    <p class="eyebrow">Siguiente paso</p>
+    <div class="big b1">Piloto de <b>4 semanas</b></div>
+    <div class="sub b2">El HTML no se reescribe: solo cambia dónde vive.</div>
+  </div>
+</section>
+
+<p class="ve-caption"></p>
+</body>
+</html>
