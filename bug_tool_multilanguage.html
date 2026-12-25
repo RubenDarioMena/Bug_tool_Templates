@@ -921,7 +921,6 @@
     .output-preview .preview-spacer { height: 7px; }
     .output-preview ul, .output-preview ol { margin: 0 0 7px 20px; padding: 0; }
     .output-preview li { margin: 2px 0; }
-    .output-preview a { overflow-wrap: anywhere; }
     .output-preview .jira-preview-link {
       color: var(--tile-blue-fg);
       text-decoration: underline;
@@ -2679,7 +2678,7 @@
       var defaults = {
         language: "es", theme: "light", headerCollapsed: false,
         fontScale: "medium", errorHighlight: true,
-        outputThemes: { plain: "theme", jira: "theme", markdown: "theme" }
+        outputThemes: { plain: "theme", jira: "theme" }
       };
       var prefs = {
         language: defaults.language,
@@ -2709,10 +2708,11 @@
       }
       if (!["small", "medium", "large"].includes(prefs.fontScale)) prefs.fontScale = defaults.fontScale;
       if (typeof prefs.errorHighlight !== "boolean") prefs.errorHighlight = defaults.errorHighlight;
-      prefs.outputThemes = Object.assign({}, defaults.outputThemes, prefs.outputThemes || {});
-      ["plain", "jira", "markdown"].forEach(function (mode) {
-        if (!["theme", "light", "dark"].includes(prefs.outputThemes[mode])) {
-          prefs.outputThemes[mode] = "theme";
+      var storedThemes = prefs.outputThemes || {};
+      prefs.outputThemes = Object.assign({}, defaults.outputThemes);
+      Object.keys(defaults.outputThemes).forEach(function (mode) {
+        if (["light", "dark"].includes(storedThemes[mode])) {
+          prefs.outputThemes[mode] = storedThemes[mode];
         }
       });
       document.documentElement.lang = prefs.language;
@@ -6290,7 +6290,6 @@ const UI_MESSAGES = {
     "output.previewHint": "Vista previa {mode} (solo lectura)",
     "output.previewEmpty": "No hay texto para previsualizar.",
     "output.previewJira": "Vista previa Jira",
-    "output.previewMarkdown": "Vista previa Markdown",
     "output.disconnectedLegacy": "Desconectado del formulario",
     "output.disconnected.one": "Desconectado: {count} campo",
     "output.disconnected.other": "Desconectado: {count} campos",
@@ -6424,7 +6423,6 @@ const UI_MESSAGES = {
     "file.csv": "Archivo CSV",
     "file.html": "Documento HTML",
     "file.json": "Archivo JSON",
-    "file.markdown": "Documento Markdown",
     "file.text": "Archivo de texto",
     "file.downloadFallback": "{name} descargado. Este navegador no permite elegir ubicación desde la herramienta.",
     "file.saved": "{name} guardado correctamente.",
@@ -6897,7 +6895,6 @@ const UI_MESSAGES = {
     "output.previewHint": "{mode} preview (read-only)",
     "output.previewEmpty": "There is no text to preview.",
     "output.previewJira": "Jira preview",
-    "output.previewMarkdown": "Markdown preview",
     "output.disconnectedLegacy": "Disconnected from the form",
     "output.disconnected.one": "Disconnected: {count} field",
     "output.disconnected.other": "Disconnected: {count} fields",
@@ -7031,7 +7028,6 @@ const UI_MESSAGES = {
     "file.csv": "CSV file",
     "file.html": "HTML document",
     "file.json": "JSON file",
-    "file.markdown": "Markdown document",
     "file.text": "Text file",
     "file.downloadFallback": "{name} downloaded. This browser cannot choose a location from the tool.",
     "file.saved": "{name} saved successfully.",
@@ -7360,7 +7356,6 @@ Object.assign(UI_MESSAGES.es, {
   "settings.highlightErrors": "Resaltar errores en los fields",
   "settings.outputPlain": "Output normal",
   "settings.outputJira": "Jira",
-  "settings.outputMarkdown": "Markdown",
   "settings.output.theme": "Según theme / Default",
   "settings.output.light": "Claro",
   "settings.output.dark": "Oscuro",
@@ -7483,7 +7478,6 @@ Object.assign(UI_MESSAGES.en, {
   "settings.highlightErrors": "Highlight errors in fields",
   "settings.outputPlain": "Normal output",
   "settings.outputJira": "Jira",
-  "settings.outputMarkdown": "Markdown",
   "settings.output.theme": "Follow theme / Default",
   "settings.output.light": "Light",
   "settings.output.dark": "Dark",
@@ -7566,7 +7560,7 @@ const appearance = {
   fontScale: ["small", "medium", "large"].includes(window.__BUG_TOOL_BOOT_PREFS__ && window.__BUG_TOOL_BOOT_PREFS__.fontScale)
     ? window.__BUG_TOOL_BOOT_PREFS__.fontScale : "medium",
   errorHighlight: !window.__BUG_TOOL_BOOT_PREFS__ || window.__BUG_TOOL_BOOT_PREFS__.errorHighlight !== false,
-  outputThemes: Object.assign({ plain: "theme", jira: "theme", markdown: "theme" },
+  outputThemes: Object.assign({ plain: "theme", jira: "theme" },
     window.__BUG_TOOL_BOOT_PREFS__ && window.__BUG_TOOL_BOOT_PREFS__.outputThemes || {})
 };
 
@@ -7675,9 +7669,9 @@ function outputThemeForMode(mode) {
 }
 
 function setOutputTheme(mode, value, persist) {
-  if (!["plain", "jira", "markdown"].includes(mode)) return;
+  if (!["plain", "jira"].includes(mode)) return;
   if (!["theme", "light", "dark"].includes(value)) value = "theme";
-  appearance.outputThemes = Object.assign({ plain: "theme", jira: "theme", markdown: "theme" }, appearance.outputThemes || {});
+  appearance.outputThemes = Object.assign({ plain: "theme", jira: "theme" }, appearance.outputThemes || {});
   appearance.outputThemes[mode] = value;
   syncOutputSurfaceAppearance();
   if (persist !== false) persistAppearance();
@@ -8017,7 +8011,6 @@ async function downloadFile(name, content) {
     csv: { description: t("file.csv"), accept: { "text/csv": [".csv"] } },
     html: { description: t("file.html"), accept: { "text/html": [".html"] } },
     json: { description: t("file.json"), accept: { "application/json": [".json"] } },
-    md: { description: t("file.markdown"), accept: { "text/markdown": [".md"] } },
     txt: { description: t("file.text"), accept: { "text/plain": [".txt"] } }
   };
 
@@ -8737,8 +8730,12 @@ function loadSession() {
     }
     if (snap.dataTab) state.dataTab = Object.assign(state.dataTab, snap.dataTab);
     if (snap.settings) state.settings = Object.assign(state.settings, snap.settings);
+    if (String(state.settings.preview).startsWith("output:")) {
+      state.settings.preview = "output:" + normalizeOutputPreviewMode(state.settings.preview.slice(7));
+    }
     if (snap.prefs) {
       state.prefs = Object.assign(state.prefs, snap.prefs);
+      state.prefs.outputPreviewMode = normalizeOutputPreviewMode(state.prefs.outputPreviewMode);
       // La preferencia anterior era el inverso; se conserva en sesiones que
       // ya la guardaron. Las nuevas empiezan con arrastre directo.
       if (!Object.prototype.hasOwnProperty.call(snap.prefs, "moveFieldsWithArrows") &&
@@ -12906,7 +12903,7 @@ function resolveValueReference(form, inst, reference, stack) {
 
 // Valor crudo de un campo para insertarlo dentro de la plantilla de OTRO
 // campo. No se usa su template: así {perfil} inserta solo lo que escribió el
-// tester, sin repetir etiquetas, markdown ni crear dependencias recursivas.
+// tester, sin duplicar el formato ni crear dependencias recursivas.
 function templateValueForField(field, raw) {
   if (Array.isArray(raw)) {
     if (field && field.type === "checklist" && field.allOption &&
@@ -13493,7 +13490,7 @@ function outputTargetFromPreviewNode(node) {
 // la copia visible para que el tester pueda comprobar el aspecto final sin
 // alterar templates, rangos de output ni el texto que se copia.
 function normalizeOutputPreviewMode(mode) {
-  return ["jira", "markdown"].includes(mode) ? mode : "plain";
+  return mode === "jira" ? "jira" : "plain";
 }
 
 function outputPreviewLine(line, mode) {
@@ -13506,16 +13503,6 @@ function outputPreviewLine(line, mode) {
       markers: list[1],
       text: list[2]
     };
-  }
-  if (mode === "markdown") {
-    const heading = text.match(/^(#{1,6})\s+(.+)$/);
-    if (heading) return { type: "heading", level: heading[1].length, text: heading[2] };
-    const unordered = text.match(/^[-*+]\s+(.+)$/);
-    if (unordered) return { type: "ul", text: unordered[1] };
-    const ordered = text.match(/^\d+[.)]\s+(.+)$/);
-    if (ordered) return { type: "ol", text: ordered[1] };
-    const quote = text.match(/^>\s?(.+)$/);
-    if (quote) return { type: "quote", text: quote[1] };
   }
   return { type: "paragraph", text };
 }
@@ -13595,15 +13582,6 @@ function appendJiraCodeBlock(parent, block, provenance) {
   parent.append(pre);
 }
 
-function safePreviewUrl(value) {
-  try {
-    const url = new URL(String(value || ""), window.location.href);
-    return ["http:", "https:", "mailto:"].includes(url.protocol) ? url.href : "";
-  } catch (e) {
-    return "";
-  }
-}
-
 function jiraInlineBoundary(text, index) {
   if (index < 0 || index >= text.length) return true;
   return !/[\p{L}\p{N}_]/u.test(text[index]);
@@ -13677,38 +13655,6 @@ function appendJiraPreviewInline(parent, source, sourceStart, provenance) {
   flushPlain();
 }
 
-function appendOutputPreviewInline(parent, source, mode, sourceStart, provenance) {
-  const text = String(source == null ? "" : source);
-  if (mode === "jira") {
-    appendJiraPreviewInline(parent, text, sourceStart, provenance);
-    return;
-  }
-  const pattern = /(\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|~~([^~\n]+)~~|`([^`\n]+)`|\*([^*\n]+)\*|_([^_\n]+)_)/g;
-  let cursor = 0;
-  let match;
-  while ((match = pattern.exec(text))) {
-    if (match.index > cursor) appendPreviewSourceText(parent, text.slice(cursor, match.index), sourceStart + cursor, provenance);
-    let element;
-    if (match[2]) {
-      const href = safePreviewUrl(match[3]);
-      element = href ? document.createElement("a") : document.createElement("span");
-      if (href) { element.href = href; element.target = "_blank"; element.rel = "noopener noreferrer"; }
-      appendPreviewSourceText(element, match[2], sourceStart + match.index + 1, provenance);
-    } else if (match[4] || match[5]) element = document.createElement("strong");
-    else if (match[6]) element = document.createElement("s");
-    else if (match[7]) element = document.createElement("code");
-    else element = document.createElement("em");
-    if (element.textContent === "") {
-      const content = match[4] || match[5] || match[6] || match[7] || match[8] || match[9] || "";
-      const relative = match[0].indexOf(content);
-      appendPreviewSourceText(element, content, sourceStart + match.index + relative, provenance);
-    }
-    parent.append(element);
-    cursor = pattern.lastIndex;
-  }
-  if (cursor < text.length) appendPreviewSourceText(parent, text.slice(cursor), sourceStart + cursor, provenance);
-}
-
 function renderOutputPreview(text) {
   const preview = $("outputPreview");
   const wrap = preview && preview.closest(".output-textarea-wrap");
@@ -13719,7 +13665,7 @@ function renderOutputPreview(text) {
   syncOutputSurfaceAppearance(mode);
   wrap.classList.toggle("previewing", mode !== "plain");
   if (hint) hint.textContent = mode === "plain" ? "" : t("output.previewHint", {
-    mode: mode === "jira" ? "Jira" : "Markdown"
+    mode: "Jira"
   });
   preview.replaceChildren();
   if (mode === "plain") return;
@@ -13737,7 +13683,7 @@ function renderOutputPreview(text) {
   let codeBlock = null;
   let lineStart = 0;
   source.split("\n").forEach(line => {
-    const fence = mode === "jira" ? jiraCodeFence(line) : null;
+    const fence = jiraCodeFence(line);
     if (fence) {
       activeLists = [];
       if (codeBlock) {
@@ -13757,8 +13703,7 @@ function renderOutputPreview(text) {
     const block = outputPreviewLine(line, mode);
     const blockStart = lineStart + Math.max(0, line.length - block.text.length);
     if (block.type === "ul" || block.type === "ol") {
-      const markers = mode === "jira" ? block.markers : (block.type === "ul" ? "*" : "#");
-      const types = [...markers].map(marker => marker === "*" ? "ul" : "ol");
+      const types = [...block.markers].map(marker => marker === "*" ? "ul" : "ol");
       let common = 0;
       while (common < activeLists.length && common < types.length
           && activeLists[common].type === types[common]) common++;
@@ -13778,7 +13723,7 @@ function renderOutputPreview(text) {
       }
       const item = document.createElement("li");
       setPreviewBlockSection(item, lineStart, provenance);
-      appendOutputPreviewInline(item, block.text, mode, blockStart, provenance);
+      appendJiraPreviewInline(item, block.text, blockStart, provenance);
       const current = activeLists[activeLists.length - 1];
       current.list.append(item);
       current.lastItem = item;
@@ -13794,10 +13739,9 @@ function renderOutputPreview(text) {
       lineStart += line.length + 1;
       return;
     }
-    const element = document.createElement(block.type === "heading" ? `h${block.level}`
-      : block.type === "quote" ? "blockquote" : "p");
+    const element = document.createElement("p");
     setPreviewBlockSection(element, lineStart, provenance);
-    appendOutputPreviewInline(element, block.text, mode, blockStart, provenance);
+    appendJiraPreviewInline(element, block.text, blockStart, provenance);
     fragment.append(element);
     lineStart += line.length + 1;
   });
@@ -13811,26 +13755,23 @@ function renderOutputPreviewControls() {
   if (!controls) return;
   const mode = normalizeOutputPreviewMode(state.prefs.outputPreviewMode);
   controls.innerHTML = "";
-  [["jira", "Jira"], ["markdown", "Markdown"]].forEach(([id, label]) => {
-    const switchLabel = document.createElement("label");
-    switchLabel.className = "output-preview-switch";
-    switchLabel.append(document.createTextNode(label));
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = mode === id;
-    input.setAttribute("role", "switch");
-    input.setAttribute("aria-label", t(id === "jira" ? "output.previewJira" : "output.previewMarkdown"));
-    input.addEventListener("change", () => {
-      state.prefs.outputPreviewMode = input.checked ? id : "plain";
-      renderOutputPreview($("outputTextarea").value);
-      renderOutputPreviewControls();
-      scheduleSave();
-    });
-    const track = document.createElement("span");
-    track.className = "output-preview-switch-track";
-    switchLabel.append(input, track);
-    controls.append(switchLabel);
+  const switchLabel = document.createElement("label");
+  switchLabel.className = "output-preview-switch";
+  switchLabel.append(document.createTextNode("Jira"));
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = mode === "jira";
+  input.setAttribute("role", "switch");
+  input.setAttribute("aria-label", t("output.previewJira"));
+  input.addEventListener("change", () => {
+    state.prefs.outputPreviewMode = input.checked ? "jira" : "plain";
+    renderOutputPreview($("outputTextarea").value);
+    scheduleSave();
   });
+  const track = document.createElement("span");
+  track.className = "output-preview-switch-track";
+  switchLabel.append(input, track);
+  controls.append(switchLabel);
 }
 
 function renderOutputDisconnectBadge(inst, segments) {
@@ -17226,9 +17167,8 @@ function settingsPreviewMarkup() {
         <div class="error-preview-field invalid ${appearance.errorHighlight ? "on" : "off"}">${escapeHtml(t("settings.previewAlert"))}</div></div></div>`;
   }
   if (target.startsWith("output:")) {
-    const requestedMode = target.slice(7);
-    const mode = ["plain", "jira", "markdown"].includes(requestedMode) ? requestedMode : "plain";
-    const titleKey = mode === "jira" ? "settings.outputJira" : mode === "markdown" ? "settings.outputMarkdown" : "settings.outputPlain";
+    const mode = normalizeOutputPreviewMode(target.slice(7));
+    const titleKey = mode === "jira" ? "settings.outputJira" : "settings.outputPlain";
     const previewText = firstFormOutputForPreview() || t("settings.previewEmpty");
     return `<div class="settings-preview-block"><h4>${escapeHtml(t("settings.previewOutput"))} · ${escapeHtml(t(titleKey))}</h4>
       <div class="settings-output-preview ${outputThemeForMode(mode)}">${escapeHtml(previewText)}</div></div>`;
@@ -17269,7 +17209,7 @@ function renderSettingsTab() {
             <select id="settingsFontScale">${settingsSelectOptions(fontOptions, appearance.fontScale)}</select></div>
           <div class="settings-control" data-settings-preview="errors"><span class="settings-control-label">${escapeHtml(t("settings.highlightErrors"))}</span>
             <label class="settings-switch"><input id="settingsErrorHighlight" type="checkbox" role="switch"${appearance.errorHighlight ? " checked" : ""} /></label></div>
-          ${[["plain", "settings.outputPlain"], ["jira", "settings.outputJira"], ["markdown", "settings.outputMarkdown"]].map(([mode, key]) =>
+          ${[["plain", "settings.outputPlain"], ["jira", "settings.outputJira"]].map(([mode, key]) =>
             `<div class="settings-control" data-settings-preview="output:${mode}"><label for="settingsOutput-${mode}">${escapeHtml(t(key))}</label>
               <select id="settingsOutput-${mode}" data-settings-output="${mode}">${settingsSelectOptions(outputOptions, appearance.outputThemes[mode])}</select></div>`).join("")}
         </section>

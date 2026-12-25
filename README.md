@@ -116,7 +116,7 @@ que lo produjo:
 - Detectar qué campos quedaron desconectados después de una edición manual.
 - Reconectar solo un campo o recuperar todo el output generado.
 - Navegar desde el output hacia el campo de origen.
-- Previsualizar el mismo contenido como texto normal, Jira o Markdown.
+- Editar en texto plano o activar la vista Jira. Las referencias se muestran sin enlaces navegables.
 - Ajustar el tono claro/oscuro de cada preview de salida.
 - Abrir un bloc de notas privado con pestañas, altura media o completa.
 
